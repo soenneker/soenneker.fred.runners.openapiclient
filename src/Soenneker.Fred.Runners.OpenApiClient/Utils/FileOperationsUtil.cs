@@ -9,6 +9,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
+using Soenneker.AngleSharp.Parser.Abstract;
 using Soenneker.Git.Util.Abstract;
 using Soenneker.Kiota.Util.Abstract;
 using Soenneker.OpenApi.Fixer.Abstract;
@@ -19,14 +20,15 @@ using Soenneker.Utils.Environment;
 namespace Soenneker.Fred.Runners.OpenApiClient.Utils;
 
 internal sealed class FileOperationsUtil(ILogger<FileOperationsUtil> logger, IConfiguration configuration, ReferenceSource source,
-    IGitUtil git, IDotnetUtil dotnet, IKiotaUtil kiota, IOpenApiFixer fixer,
+    IAngleSharpParser angleSharpParser, IGitUtil git, IDotnetUtil dotnet, IKiotaUtil kiota, IOpenApiFixer fixer,
     IFileUtil fileUtil, IDirectoryUtil directoryUtil) : IFileOperationsUtil
 {
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true, NewLine = "\n" };
 
     public async ValueTask Process(CancellationToken cancellationToken = default)
     {
-        var references = await source.Load(cancellationToken);
+        var parser = await angleSharpParser.Get(cancellationToken);
+        var references = await source.Load(parser, cancellationToken);
         string? local = configuration["Fred:LocalDirectory"];
         bool publish = string.IsNullOrWhiteSpace(local);
         string root = publish
@@ -42,7 +44,7 @@ internal sealed class FileOperationsUtil(ILogger<FileOperationsUtil> logger, ICo
         if (publish && previous is null)
             throw new InvalidDataException("Refusing to publish without a baseline OpenAPI document.");
 
-        JsonObject candidate = FredSpecification.Create(references);
+        JsonObject candidate = FredSpecification.Create(parser, references);
         ContractGuard.Validate(candidate, previous);
         logger.LogInformation("Validated {Count} FRED paths", candidate["paths"]!.AsObject().Count);
         if (JsonNode.DeepEquals(candidate, previous) && await fileUtil.Exists(Path.Combine(project, "FredOpenApiClient.cs"), cancellationToken) &&

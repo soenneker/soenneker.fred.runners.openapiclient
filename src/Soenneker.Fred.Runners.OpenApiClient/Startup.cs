@@ -1,6 +1,7 @@
 using Soenneker.Utils.File.Registrars;
 using Soenneker.Utils.Directory.Registrars;
 using Microsoft.Extensions.DependencyInjection;
+using Soenneker.AngleSharp.Parser.Registrars;
 using Soenneker.Kiota.Util.Registrars;
 using Soenneker.Managers.Runners.Registrars;
 using Soenneker.OpenApi.Fixer.Registrars;
@@ -23,6 +24,7 @@ public static class Startup
     public static IServiceCollection SetupIoC(this IServiceCollection services)
     {
         services.AddHostedService<ConsoleHostedService>()
+                .AddAngleSharpParserAsSingleton()
                 .AddSingleton<ReferenceSource>()
                 .AddFileUtilAsSingleton()
                 .AddDirectoryUtilAsSingleton()

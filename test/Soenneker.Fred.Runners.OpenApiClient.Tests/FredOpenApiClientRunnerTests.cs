@@ -1,4 +1,5 @@
 using System;
+using Soenneker.AngleSharp.Parser;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
@@ -13,15 +14,17 @@ public sealed class FredOpenApiClientRunnerTests
     [Test]
     public async Task DiscoversUnknownRoutesWithoutDependingOnPageFilenames()
     {
+        await using var angleSharpParser = new AngleSharpParser();
+        var parser = await angleSharpParser.Get();
         var index = new Uri("https://fred.stlouisfed.org/docs/api/fred/v2/");
-        var links = ReferenceSource.Discover(index, """
+        var links = ReferenceSource.Discover(parser, index, """
             <a href="./future.html">fred/v2/new/records</a>
             <a href="errors.html">Errors</a>
             <a href="other.html">fred/older</a>
             """, true);
         await Assert.That(links.Count).IsEqualTo(2);
         await Assert.That(links["/fred/v2/new/records"].AbsoluteUri).IsEqualTo(new Uri(index, "future.html").AbsoluteUri);
-        await Assert.That(() => ReferenceSource.Discover(index,
+        await Assert.That(() => ReferenceSource.Discover(parser, index,
             """<a href="https://invalid.example/page">fred/v2/path</a><a href="errors.html">Errors</a>""", true))
             .Throws<InvalidDataException>();
     }
@@ -79,7 +82,8 @@ public sealed class FredOpenApiClientRunnerTests
                 <h2>Variables Returned</h2><h3>results</h3><h4>notes</h4><p>Optional notes.</p><ul><li>string</li></ul>
                 """
         };
-        JsonObject spec = FredSpecification.Create(pages);
+        await using var angleSharpParser = new AngleSharpParser();
+        JsonObject spec = FredSpecification.Create(await angleSharpParser.Get(), pages);
         JsonNode first = spec["paths"]!["/fred/records"]!["get"]!;
         JsonNode second = spec["paths"]!["/fred/v2/records"]!["get"]!;
         await Assert.That(first["security"]![0]!["ApiKey"]).IsNotNull();

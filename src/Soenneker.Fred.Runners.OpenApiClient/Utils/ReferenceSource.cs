@@ -23,7 +23,6 @@ internal sealed partial class ReferenceSource(ILogger<ReferenceSource> logger)
     {
         DefaultRequestHeaders =
         {
-            { "User-Agent", "Soenneker.Fred/1.0 (+https://github.com/soenneker/soenneker.fred.runners.openapiclient)" },
             { "Accept", "text/html" }
         },
         Timeout = TimeSpan.FromSeconds(12),
@@ -33,9 +32,9 @@ internal sealed partial class ReferenceSource(ILogger<ReferenceSource> logger)
     [GeneratedRegex(@"^fred/[a-z0-9_-]+(?:/[a-z0-9_-]+)*$")]
     private static partial Regex Route();
 
-    internal static Dictionary<string, Uri> Discover(Uri index, string html, bool v2)
+    internal static Dictionary<string, Uri> Discover(HtmlParser parser, Uri index, string html, bool v2)
     {
-        using var doc = new HtmlParser().ParseDocument(html);
+        using var doc = parser.ParseDocument(html);
         var links = new Dictionary<string, Uri>(StringComparer.Ordinal);
         foreach (var anchor in doc.QuerySelectorAll("a[href]"))
         {
@@ -57,13 +56,13 @@ internal sealed partial class ReferenceSource(ILogger<ReferenceSource> logger)
         return links;
     }
 
-    public async Task<IReadOnlyDictionary<string, string>> Load(CancellationToken token)
+    public async Task<IReadOnlyDictionary<string, string>> Load(HtmlParser parser, CancellationToken token)
     {
         var pages = new ConcurrentDictionary<string, string>(StringComparer.Ordinal);
         foreach (bool v2 in new[] { false, true })
         {
             var index = new Uri(Root, v2 ? "v2/" : "./");
-            Dictionary<string, Uri> links = Discover(index, await Get(index, token), v2);
+            Dictionary<string, Uri> links = Discover(parser, index, await Get(index, token), v2);
             logger.LogInformation("Found {Count} operations at {Index}", links.Count - 1, index);
             await Parallel.ForEachAsync(links, new ParallelOptions { MaxDegreeOfParallelism = 3, CancellationToken = token },
                 async (entry, ct) => pages[entry.Key] = await Get(entry.Value, ct));

@@ -14,7 +14,7 @@ internal static partial class FredSpecification
     [GeneratedRegex(@"^([45]\d\d)\s+(.+)")]
     private static partial Regex ErrorCode();
 
-    internal static JsonObject Create(IReadOnlyDictionary<string, string> pages)
+    internal static JsonObject Create(HtmlParser parser, IReadOnlyDictionary<string, string> pages)
     {
         var spec = JsonNode.Parse("""
         {
@@ -33,7 +33,7 @@ internal static partial class FredSpecification
         """)!.AsObject();
         JsonObject paths = spec["paths"]!.AsObject();
         JsonObject schemas = spec["components"]!["schemas"]!.AsObject();
-        var parser = new HtmlParser();
+
         foreach (string version in new[] { "v1", "v2" })
         {
             bool v2 = version == "v2";
