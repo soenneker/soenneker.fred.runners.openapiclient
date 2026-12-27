@@ -23,9 +23,10 @@ internal sealed partial class ReferenceSource(ILogger<ReferenceSource> logger)
     {
         DefaultRequestHeaders =
         {
-            { "Accept", "text/html" }
+            { "Accept", "text/html" },
+            { "User-Agent", "Soenneker.Fred.OpenApiClient/1.0 (+https://github.com/soenneker/soenneker.fred.runners.openapiclient)" }
         },
-        Timeout = TimeSpan.FromSeconds(12),
+        Timeout = TimeSpan.FromSeconds(60),
         MaxResponseContentBufferSize = 5 * 1024 * 1024
     };
 
